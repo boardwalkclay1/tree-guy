@@ -86,8 +86,41 @@ async function session(request, db) {
   return db.prepare(`
     SELECT u.id, u.name, u.email, u.role FROM portal_sessions s
     JOIN portal_users u ON u.id = s.user_id
-    WHERE s.token_hash = ? AND s.expires_at > ?
+    WHERE s.token_hash = ? AND s.expires_at > ? AND u.verified_at IS NOT NULL
   `).bind(await digest(match[1]), Date.now()).first();
+}
+
+function accountEmailOrigin(env) {
+  if (!env.EMAIL || !env.MAIL_FROM || !env.APP_ORIGIN) {
+    throw new Error("Account email is not configured");
+  }
+  const origin = new URL(env.APP_ORIGIN);
+  if (origin.protocol !== "https:" || origin.origin !== env.APP_ORIGIN) {
+    throw new Error("APP_ORIGIN must be an HTTPS origin");
+  }
+  return origin;
+}
+
+async function sendAccountEmail(env, user, purpose) {
+  const origin = accountEmailOrigin(env);
+  const token = randomHex(32);
+  const tokenHash = await digest(token);
+  await env.DB.prepare(
+    "INSERT INTO portal_email_tokens (token_hash, user_id, purpose, expires_at) VALUES (?, ?, ?, ?)"
+  ).bind(tokenHash, user.id, purpose, Date.now() + 30 * 60 * 1000).run();
+  const link = new URL("/pages/portal.html", origin);
+  link.searchParams.set(purpose, token);
+  try {
+    await env.EMAIL.send({
+      from: env.MAIL_FROM,
+      to: user.email,
+      subject: purpose === "verify" ? "Verify your Real Tree Guy account" : "Reset your Real Tree Guy password",
+      text: `Open this link within 30 minutes: ${link.href}\n\nIf you did not request this, you can ignore this message.`
+    });
+  } catch (error) {
+    await env.DB.prepare("DELETE FROM portal_email_tokens WHERE token_hash = ?").bind(tokenHash).run();
+    throw error;
+  }
 }
 
 async function threadForUser(db, threadId, userId) {
@@ -118,6 +151,7 @@ export async function handle(request, env) {
           typeof body.password !== "string" || body.password.length < 12 || body.password.length > 128) {
         throw new InputError("Enter a valid email and a password of 12–128 characters");
       }
+      accountEmailOrigin(env);
       const ip = request.headers.get("CF-Connecting-IP") || "unknown";
       if (!await limit(db, `register:${await digest(ip)}`, 5, 600000)) {
         return json({ error: "Too many attempts. Try again later." }, 429);
@@ -132,8 +166,8 @@ export async function handle(request, env) {
         INSERT INTO portal_users (id, name, email, password_salt, password_hash, role, created_at)
         VALUES (?, ?, ?, ?, ?, ?, ?)
       `).bind(id, name, email, salt, hash, role, new Date().toISOString()).run();
-      const cookie = await createSession(db, id);
-      return json({ user: { id, name, email, role } }, 201, { "Set-Cookie": cookie });
+      await sendAccountEmail(env, { id, email }, "verify");
+      return json({ message: "Check your email to verify your account." }, 201);
     }
 
     if (path === "/api/portal/login" && request.method === "POST") {
@@ -148,8 +182,61 @@ export async function handle(request, env) {
       const user = await db.prepare("SELECT * FROM portal_users WHERE email = ?").bind(email).first();
       const hash = await passwordHash(body.password, user?.password_salt || "00000000000000000000000000000000");
       if (!user || !equalHash(hash, user.password_hash)) return json({ error: "Invalid email or password" }, 401);
+      if (!user.verified_at) return json({ error: "Verify your email before signing in." }, 403);
       const cookie = await createSession(db, user.id);
       return json({ user: { id: user.id, name: user.name, email: user.email, role: user.role } }, 200, { "Set-Cookie": cookie });
+    }
+
+    if (path === "/api/portal/email" && request.method === "POST") {
+      const body = await bodyJSON(request);
+      const email = text(body.email, "email", 254, true).toLowerCase();
+      if (!["verify", "reset"].includes(body.purpose)) throw new InputError("Invalid request");
+      const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+      if (!await limit(db, `email-ip:${await digest(ip)}`, 10, 600000) ||
+          !await limit(db, `email-account:${await digest(email)}`, 5, 600000)) {
+        return json({ error: "Too many attempts. Try again later." }, 429);
+      }
+      const account = await db.prepare("SELECT id, email, verified_at FROM portal_users WHERE email = ?").bind(email).first();
+      if (account && (body.purpose === "reset" ? account.verified_at : !account.verified_at)) {
+        await sendAccountEmail(env, account, body.purpose);
+      }
+      return json({ message: "If the account is eligible, an email has been sent." });
+    }
+
+    if (path === "/api/portal/email/confirm" && request.method === "POST") {
+      const body = await bodyJSON(request);
+      if (!["verify", "reset"].includes(body.purpose) || !/^[a-f0-9]{64}$/.test(body.token || "")) {
+        throw new InputError("Invalid link");
+      }
+      if (body.purpose === "reset" &&
+          (typeof body.password !== "string" || body.password.length < 12 || body.password.length > 128)) {
+        throw new InputError("Use a password of 12–128 characters");
+      }
+      const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+      if (!await limit(db, `confirm:${await digest(ip)}`, 20, 600000)) {
+        return json({ error: "Too many attempts. Try again later." }, 429);
+      }
+      const tokenHash = await digest(body.token);
+      const now = Date.now();
+      if (body.purpose === "verify") {
+        const valid = "SELECT user_id FROM portal_email_tokens WHERE token_hash = ? AND purpose = 'verify' AND expires_at > ?";
+        const results = await db.batch([
+          db.prepare(`UPDATE portal_users SET verified_at = ? WHERE verified_at IS NULL AND id = (${valid})`).bind(new Date().toISOString(), tokenHash, now),
+          db.prepare(`DELETE FROM portal_email_tokens WHERE purpose = 'verify' AND user_id = (${valid})`).bind(tokenHash, now)
+        ]);
+        if (!results[0].meta.changes) return json({ error: "This link is invalid or expired. Request a new one." }, 400);
+      } else {
+        const salt = randomHex(16);
+        const hash = await passwordHash(body.password, salt);
+        const valid = "SELECT user_id FROM portal_email_tokens WHERE token_hash = ? AND purpose = 'reset' AND expires_at > ?";
+        const results = await db.batch([
+          db.prepare(`UPDATE portal_users SET password_salt = ?, password_hash = ? WHERE id = (${valid})`).bind(salt, hash, tokenHash, now),
+          db.prepare(`DELETE FROM portal_sessions WHERE user_id = (${valid})`).bind(tokenHash, now),
+          db.prepare(`DELETE FROM portal_email_tokens WHERE purpose = 'reset' AND user_id = (${valid})`).bind(tokenHash, now)
+        ]);
+        if (!results[0].meta.changes) return json({ error: "This link is invalid or expired. Request a new one." }, 400);
+      }
+      return json({ message: body.purpose === "verify" ? "Email verified. You can sign in." : "Password reset. You can sign in." });
     }
 
     const user = await session(request, db);

@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
   <title>Real Tree Guy Portal</title>
   <link rel="stylesheet" href="/assets/css/portal.css">
   <script type="module" src="/assets/js/portal.js"></script>
@@ -32,10 +33,23 @@
           <label>I am a
             <select name="role"><option value="tree">Tree professional</option><option value="client">Customer</option></select>
           </label>
-          <p>Use a unique password of at least 12 characters. Password recovery and email verification are not yet available.</p>
+          <p>Use a unique password of at least 12 characters. Verify your email before signing in.</p>
           <button>Create account</button>
         </form>
       </div>
+      <form id="emailForm" class="card">
+        <h2>Account email</h2>
+        <label>Email <input name="email" type="email" maxlength="254" required></label>
+        <label>Action
+          <select name="purpose"><option value="reset">Reset password</option><option value="verify">Resend verification</option></select>
+        </label>
+        <button>Send email</button>
+      </form>
+      <form id="resetForm" class="card" hidden>
+        <h2>Choose a new password</h2>
+        <label>New password <input name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></label>
+        <button>Reset password</button>
+      </form>
     </section>
     <section id="app" hidden>
       <h1 id="greeting"></h1>

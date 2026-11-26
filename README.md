@@ -11,7 +11,8 @@ The old account system was browser-only and cannot be migrated into secure
 accounts. A new D1 schema stores new accounts, sessions, contacts, requests and
 messages separately from existing tables. The migration does not import old
 contacts. Existing database data must be backed up and reviewed before any
-future migration. Account recovery and email verification are not implemented.
+future migration. Account verification and recovery require Cloudflare Email
+Service configuration and have not been verified against a live provider.
 
 Legacy APIs that did not enforce account ownership are disabled in this Worker
 and in the checked-in Pages functions. Calendar, contracts, shop and other
@@ -23,15 +24,22 @@ be reviewed and disabled separately.
 
 1. Establish which Cloudflare account, Worker, D1 database and domains serve
    the site. Back up the database, inspect its existing schema, and apply
-   `migrations/0001_portal.sql` only after review. The schema must be present
-   before the portal is served.
+   `migrations/0001_portal.sql` and `migrations/0002_account_email.sql` in
+   order only after review. Existing portal users must verify their email before
+   signing in after the second migration. The schema must be present before the
+   portal is served.
 2. Set up a Square seller account and application. Implement Square-hosted
    subscription and per-post checkout, verified payment events and reconciliation,
    refund/cancellation handling, and safe retries. Never grant access based on a
    browser redirect or subscription status alone. Test all payment scenarios in
    Square sandbox before production. No Square credentials belong in the repository.
-3. Implement account recovery and email verification; review the account and
-   messaging security, anti-abuse limits, privacy policy and retention practices.
+3. Enable Cloudflare Email Service for the sending domain, add a `send_email`
+   binding named `EMAIL`, and set the Worker variables `MAIL_FROM` to the verified
+   sender and `APP_ORIGIN` to the exact public HTTPS origin (without a trailing
+   slash). Verify delivery and both account flows before launch. If sending
+   fails after registration, use the resend-verification form once configured.
+   Review account and messaging security, anti-abuse limits, privacy policy and
+   retention practices.
 4. Configure HTTPS and DNS for the Worker and its D1 binding, verify the Worker
    handles requests before static assets, and test the full flow on the deployed
    site. Check licensing and operational limits of the weather and geocoding

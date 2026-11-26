@@ -3,6 +3,10 @@ let user = null;
 let leads = [];
 let currentThread = null;
 let editingContact = null;
+const linkParams = new URLSearchParams(location.search);
+const verifyToken = linkParams.get("verify");
+const resetToken = linkParams.get("reset");
+if (verifyToken || resetToken) history.replaceState(null, "", location.pathname);
 
 async function api(path, method = "GET", data) {
   const options = { method, headers: { Accept: "application/json" } };
@@ -163,7 +167,17 @@ bindForm("loginForm", async form => {
 bindForm("registerForm", async form => {
   const result = await api("/register", "POST", fields(form));
   form.reset();
-  await signedIn(result.user);
+  status(result.message);
+});
+bindForm("emailForm", async form => {
+  const result = await api("/email", "POST", fields(form));
+  status(result.message);
+});
+bindForm("resetForm", async form => {
+  const result = await api("/email/confirm", "POST", { purpose: "reset", token: resetToken, ...fields(form) });
+  form.reset();
+  form.hidden = true;
+  status(result.message);
 });
 bindForm("leadForm", async form => {
   await api("/leads", "POST", fields(form));
@@ -232,4 +246,15 @@ try {
 } catch (error) {
   if (!user) $("auth").hidden = false;
   if (error.status !== 401) report(error);
+}
+
+if (verifyToken) {
+  try {
+    const result = await api("/email/confirm", "POST", { purpose: "verify", token: verifyToken });
+    status(result.message);
+  } catch (error) { report(error); }
+}
+if (resetToken) {
+  $("auth").hidden = false;
+  $("resetForm").hidden = false;
 }
