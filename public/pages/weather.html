@@ -29,13 +29,14 @@
     <p class="sub">Storm Chaser Mode • Live Ops Dashboard</p>
 
     <div class="user-info">
-      <strong id="rtgUserLabel">User</strong> • 
       <span id="rtgLocationLabel">Locating…</span>
       <br>
       <span id="rtgConditionLabel">--</span>
+      <br>
+      <span id="forecastTime">--</span>
     </div>
 
-    <a class="back-link" href="/pages/dashboard.html">← Back to Dashboard</a>
+    <a class="back-link" href="/pages/portal.html">← Back to Portal</a>
   </header>
 
   <main class="weather-shell">
@@ -80,8 +81,7 @@
         </div>
       </div>
 
-      <div id="stormTicker" class="ticker">Storm status loading…</div>
-      <div id="hazardTicker" class="ticker hazard">Hazard status loading…</div>
+      <p>Forecast data from Open-Meteo. Check official weather alerts and assess site conditions before working.</p>
     </section>
 
     <!-- HOURLY -->
@@ -109,39 +109,24 @@
 
     <!-- PRESSURE -->
     <section class="module-card">
-      <h2>📉 Pressure Trend</h2>
+      <h2>📉 Pressure Forecast</h2>
       <div class="info-grid">
         <div><strong>Pressure:</strong> <span id="pressure">--</span></div>
-        <div><strong>Trend:</strong> <span id="pressureTrend">--</span></div>
-      </div>
-    </section>
-
-    <!-- STORM RISK -->
-    <section class="module-card">
-      <h2>⚠️ Storm Risk</h2>
-      <div class="info-grid">
-        <div><strong>Risk Level:</strong> <span id="stormRisk">--</span></div>
-        <div><strong>Notes:</strong> <span id="stormNotes">--</span></div>
-      </div>
-    </section>
-
-    <!-- TREE HAZARD -->
-    <section class="module-card">
-      <h2>🌲 Tree Hazard Level</h2>
-      <div class="info-grid">
-        <div><strong>Hazard Score:</strong> <span id="hazardScore">--</span></div>
-        <div><strong>Analysis:</strong> <span id="hazardNotes">--</span></div>
+        <div><strong>Next 3 hours:</strong> <span id="pressureTrend">--</span></div>
       </div>
     </section>
 
     <!-- RADAR -->
     <section class="module-card">
-      <h2>📡 Live Radar</h2>
+      <h2>📡 Radar</h2>
+      <p>Radar provided by RainViewer. Availability and update times depend on the provider.</p>
+      <p><a id="radarLink" href="https://www.rainviewer.com/map.html" target="_blank" rel="noopener noreferrer">Open radar in a new tab</a></p>
 
       <div class="radar-container">
         <iframe
           id="rtgRadar"
           class="radar-frame"
+          title="RainViewer radar"
           src="about:blank"
           loading="lazy">
         </iframe>
