@@ -1,173 +1,335 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>Real Tree Guy</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Real Tree Guy OS</title>
 
-  <!-- FAVICON -->
-  <link rel="icon" type="image/png" href="/assets/icons/rtg-192.png?v=3">
+<link rel="icon" type="image/png" href="/assets/icons/rtg-192.png?v=3">
+<link rel="apple-touch-icon" href="/assets/icons/rtg-192.png?v=3">
+<link rel="manifest" href="/manifest.json">
+<link rel="stylesheet" href="/assets/css/index.css">
 
-  <!-- APPLE TOUCH ICON -->
-  <link rel="apple-touch-icon" href="/assets/icons/rtg-192.png?v=3">
+<style>
+*{
+    box-sizing:border-box;
+    margin:0;
+    padding:0;
+}
 
-  <!-- MANIFEST -->
-  <link rel="manifest" href="/manifest.json">
+body{
+    font-family:Arial,Helvetica,sans-serif;
+    background:url("/assets/img/rtg-logo.jpg") center center fixed;
+    background-size:cover;
+    color:#fff;
+    min-height:100vh;
+}
 
-  <!-- CSS -->
-  <link rel="stylesheet" href="/assets/css/index.css">
+body::before{
+    content:"";
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,.72);
+    z-index:-1;
+}
 
-  <style>
-    body {
-      margin: 0;
-      padding: 0;
-      background: url("/assets/img/rtg-logo.jpg") no-repeat center center fixed;
-      background-size: cover;
-      position: relative;
-    }
+#hamburger{
+    position:fixed;
+    top:16px;
+    left:16px;
+    z-index:10001;
+    font-size:32px;
+    cursor:pointer;
+    color:#caffca;
+}
 
-    body::before {
-      content: "";
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background: rgba(0,0,0,0.55);
-      z-index: -1;
-    }
+#sidebar{
+    position:fixed;
+    top:0;
+    left:-280px;
+    width:280px;
+    height:100vh;
+    background:#111;
+    padding:25px;
+    transition:.3s;
+    z-index:10000;
+    overflow:auto;
+    border-right:2px solid #2e6b33;
+}
 
-    a {
-      color: #ff8c42;
-      text-decoration: none;
-      font-weight: 700;
-      transition: 0.25s ease;
-    }
-    a:hover { color: #ffb673; text-shadow: 0 0 8px #ff8c42; }
+#sidebar.open{
+    left:0;
+}
 
-    #sidebar {
-      position: fixed;
-      top: 0;
-      left: -260px;
-      width: 260px;
-      height: 100vh;
-      background: #111;
-      color: white;
-      padding: 20px;
-      box-shadow: 3px 0 10px rgba(0,0,0,0.4);
-      transition: left 0.3s ease;
-      z-index: 9999;
-    }
-    #sidebar.open { left: 0; }
+#sidebar h2{
+    color:#caffca;
+    margin-bottom:20px;
+}
 
-    #sidebar a {
-      display: block;
-      padding: 12px 0;
-      font-size: 18px;
-      border-bottom: 1px solid #333;
-    }
+#sidebar a{
+    display:block;
+    color:white;
+    text-decoration:none;
+    padding:14px 0;
+    border-bottom:1px solid #2c2c2c;
+    transition:.25s;
+}
 
-    #hamburger {
-      position: fixed;
-      top: 15px;
-      left: 15px;
-      font-size: 30px;
-      cursor: pointer;
-      z-index: 10000;
-      color: #caffca;
-    }
+#sidebar a:hover{
+    color:#ff8c42;
+}
 
-    .rtg-features {
-      max-width: 700px;
-      margin: 60px auto;
-      text-align: center;
-      color: #caffca;
-      padding: 0 20px;
-    }
+.hero{
+    text-align:center;
+    padding:120px 25px 40px;
+    max-width:1000px;
+    margin:auto;
+}
 
-    .rtg-features h2 {
-      font-size: 2rem;
-      margin-bottom: 20px;
-      text-shadow: 0 0 12px rgba(46,107,51,0.6);
-    }
+.hero h1{
+    font-size:4rem;
+    color:#caffca;
+    margin-bottom:20px;
+    text-shadow:0 0 25px #2e6b33;
+}
 
-    .rtg-features li {
-      font-size: 1.2rem;
-      margin: 12px 0;
-      color: #d8ffd8;
-    }
-  </style>
+.hero p{
+    max-width:800px;
+    margin:auto;
+    font-size:1.25rem;
+    line-height:1.7;
+    color:#f5f5f5;
+}
+
+.cta{
+    margin-top:40px;
+    display:flex;
+    justify-content:center;
+    gap:20px;
+    flex-wrap:wrap;
+}
+
+.btn{
+    display:inline-block;
+    padding:18px 30px;
+    border-radius:12px;
+    text-decoration:none;
+    font-weight:700;
+    transition:.25s;
+}
+
+.btn-primary{
+    background:#2e6b33;
+    color:white;
+}
+
+.btn-primary:hover{
+    background:#418f48;
+    transform:translateY(-2px);
+}
+
+.btn-secondary{
+    background:#ff8c42;
+    color:white;
+}
+
+.btn-secondary:hover{
+    background:#ff9f61;
+    transform:translateY(-2px);
+}
+
+.features{
+    max-width:1200px;
+    margin:50px auto;
+    padding:20px;
+}
+
+.features h2{
+    text-align:center;
+    color:#caffca;
+    font-size:2.5rem;
+    margin-bottom:35px;
+}
+
+.feature-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
+    gap:20px;
+}
+
+.card{
+    background:rgba(0,0,0,.55);
+    border:1px solid rgba(255,255,255,.1);
+    border-radius:16px;
+    padding:25px;
+    backdrop-filter:blur(8px);
+}
+
+.card h3{
+    color:#ff8c42;
+    margin-bottom:12px;
+}
+
+.card p{
+    color:#ddd;
+    line-height:1.6;
+}
+
+.action-panel{
+    text-align:center;
+    max-width:900px;
+    margin:60px auto;
+    padding:40px 20px;
+}
+
+.action-panel h2{
+    color:#caffca;
+    margin-bottom:20px;
+}
+
+.action-panel p{
+    margin-bottom:30px;
+    color:#ddd;
+}
+
+footer{
+    text-align:center;
+    padding:30px;
+    color:#bbb;
+}
+
+@media(max-width:768px){
+
+.hero h1{
+    font-size:2.7rem;
+}
+
+.hero p{
+    font-size:1rem;
+}
+
+}
+</style>
 </head>
 
 <body>
 
-  <!-- HAMBURGER -->
-  <div id="hamburger">☰</div>
+<div id="hamburger">☰</div>
 
-  <!-- SIDEBAR -->
-  <nav id="sidebar">
-    <h2>Menu</h2>
-    <a href="/pages/portal.html">Login or Sign Up</a>
-    <a href="/pages/why.html">Why Real Tree Guy?</a>
-  </nav>
+<nav id="sidebar">
+    <h2>Real Tree Guy</h2>
 
-  <!-- HERO -->
-  <header class="hero">
-    <h1>REAL TREE GUY</h1>
+    <a href="/pages/login.html">Login</a>
+    <a href="/pages/login.html">Tree Guy Dashboard</a>
+    <a href="/pages/login.html">Client Dashboard</a>
+    <a href="/pages/why.html">Why RTG?</a>
+</nav>
+
+<header class="hero">
+
+    <h1>REAL TREE GUY OS</h1>
 
     <p>
-      The all‑in‑one operating system built for real tree guys — climbers, groundsmen, and salesmen.
-      Organize your work. Measure trees. Build contracts. Create flyers. Set appointments.
-      Real Tree Guy OS is your entire business in your pocket.
+        The complete operating system built for tree companies.
+        Manage customers, jobs, contracts, scheduling, weather,
+        team communication and daily operations from one place.
     </p>
 
-    <!-- DIRECT ENTRY TO OS (SAFE MODE) -->
-    <a class="rtg-btn" href="/pages/portal.html">
-      Enter Real Tree Guy OS
+    <div class="cta">
+        <a class="btn btn-primary" href="/pages/login.html">
+            Login
+        </a>
+
+        <a class="btn btn-secondary" href="/pages/login.html">
+            Open Dashboard
+        </a>
+    </div>
+
+</header>
+
+<section class="features">
+
+    <h2>Everything You Need</h2>
+
+    <div class="feature-grid">
+
+        <div class="card">
+            <h3>🌳 Customers</h3>
+            <p>Store customer information, addresses, contact details and job history.</p>
+        </div>
+
+        <div class="card">
+            <h3>📋 Jobs</h3>
+            <p>Create, organize and track active work orders and estimates.</p>
+        </div>
+
+        <div class="card">
+            <h3>📅 Calendar</h3>
+            <p>Manage crews, appointments and daily schedules.</p>
+        </div>
+
+        <div class="card">
+            <h3>📄 Contracts</h3>
+            <p>Create and manage proposals, agreements and signed work.</p>
+        </div>
+
+        <div class="card">
+            <h3>☀️ Weather</h3>
+            <p>Check weather conditions before dispatching crews.</p>
+        </div>
+
+        <div class="card">
+            <h3>📡 Maps</h3>
+            <p>Locate job sites and customer properties quickly.</p>
+        </div>
+
+        <div class="card">
+            <h3>📻 Crew Radio</h3>
+            <p>Keep communication organized between team members.</p>
+        </div>
+
+        <div class="card">
+            <h3>🔔 Notifications</h3>
+            <p>Stay informed about jobs, customers and daily activity.</p>
+        </div>
+
+    </div>
+
+</section>
+
+<section class="action-panel">
+
+    <h2>Built For Real Tree Work</h2>
+
+    <p>
+        One login. One dashboard. One system that keeps your business organized.
+    </p>
+
+    <a class="btn btn-primary" href="/pages/login.html">
+        Enter Real Tree Guy OS
     </a>
 
-    <a class="rtg-btn login-small" href="/pages/portal.html">
-      Login
-    </a>
-  </header>
+</section>
 
-  <!-- FEATURE LIST -->
-  <section class="rtg-features">
-    <h2>What’s Inside the OS</h2>
-    <ul>
-      <li>Customer contacts</li>
-      <li>Tree-service requests and private messages</li>
-      <li>Weather forecasts</li>
-    </ul>
-  </section>
+<footer>
+    Real Tree Guy © 2026 • Built For The Ones Who Do The Work
+</footer>
 
-  <!-- BOTTOM LINKS -->
-  <div class="rtg-bottom-links">
-    <a class="rtg-bottom-btn" href="/pages/portal.html">Already have an account?</a>
-    <a class="rtg-bottom-btn" href="/pages/why.html">Why Real Tree Guy?</a>
-  </div>
+<script>
+const sidebar=document.getElementById("sidebar");
+const hamburger=document.getElementById("hamburger");
 
-  <footer>
-    Real Tree Guy • Built for the Ones Who Really Do the Work
-  </footer>
+hamburger.addEventListener("click",()=>{
+    sidebar.classList.toggle("open");
+});
 
-  <!-- SIDEBAR JS -->
-  <script>
-    const sidebar = document.getElementById("sidebar");
-    const hamburger = document.getElementById("hamburger");
-
-    hamburger.addEventListener("click", () => {
-      sidebar.classList.toggle("open");
-    });
-
-    document.addEventListener("click", (e) => {
-      if (!sidebar.contains(e.target) && e.target !== hamburger) {
+document.addEventListener("click",(e)=>{
+    if(!sidebar.contains(e.target)&&e.target!==hamburger){
         sidebar.classList.remove("open");
-      }
-    });
-
-  </script>
+    }
+});
+</script>
 
 </body>
 </html>
