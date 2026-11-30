@@ -1,10 +1,4 @@
-// /js/auth.js
-
 const STORAGE_KEY = "rtgUser";
-
-/* ==========================
-   STORAGE HELPERS
-========================== */
 
 export function getUser() {
   try {
@@ -15,10 +9,7 @@ export function getUser() {
 }
 
 export function saveUser(user) {
-  localStorage.setItem(
-    STORAGE_KEY,
-    JSON.stringify(user)
-  );
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
 }
 
 export function clearUser() {
@@ -29,11 +20,7 @@ export function isLoggedIn() {
   return !!getUser();
 }
 
-/* ==========================
-   AUTH
-========================== */
-
-export async function login(email, password) {
+export async function loginUser(email, password) {
   const response = await fetch("/api/login", {
     method: "POST",
     headers: {
@@ -48,14 +35,22 @@ export async function login(email, password) {
   const data = await response.json();
 
   if (!response.ok || !data.success) {
-    throw new Error(
-      data.error || "Login failed"
-    );
+    throw new Error(data.error || "Login failed");
   }
 
   saveUser(data.user);
 
+  if (data.user.type === "tree") {
+    window.location.href = "/pages/dashboard.html";
+  } else {
+    window.location.href = "/pages/client-dashboard.html";
+  }
+
   return data.user;
+}
+
+export async function login(email, password) {
+  return loginUser(email, password);
 }
 
 export function logout() {
@@ -63,37 +58,11 @@ export function logout() {
   window.location.href = "/pages/login.html";
 }
 
-/* ==========================
-   ROLE CHECKS
-========================== */
-
-export function isTreeGuy() {
-  const user = getUser();
-
-  return (
-    user &&
-    user.type === "tree"
-  );
-}
-
-export function isClient() {
-  const user = getUser();
-
-  return (
-    user &&
-    user.type === "client"
-  );
-}
-
-/* ==========================
-   PAGE PROTECTION
-========================== */
-
 export function requireAuth() {
   const user = getUser();
 
   if (!user) {
-    location.href = "/pages/login.html";
+    window.location.href = "/pages/login.html";
     return false;
   }
 
@@ -104,12 +73,12 @@ export function requireTreeGuy() {
   const user = getUser();
 
   if (!user) {
-    location.href = "/pages/login.html";
+    window.location.href = "/pages/login.html";
     return false;
   }
 
   if (user.type !== "tree") {
-    location.href = "/pages/client-dashboard.html";
+    window.location.href = "/pages/client-dashboard.html";
     return false;
   }
 
@@ -120,36 +89,34 @@ export function requireClient() {
   const user = getUser();
 
   if (!user) {
-    location.href = "/pages/login.html";
+    window.location.href = "/pages/login.html";
     return false;
   }
 
   if (user.type !== "client") {
-    location.href = "/pages/dashboard.html";
+    window.location.href = "/pages/dashboard.html";
     return false;
   }
 
   return true;
 }
 
-/* ==========================
-   USER INFO
-========================== */
-
-export function getUserName() {
-  const user = getUser();
-
-  return user?.name || "";
+export function getUserId() {
+  return getUser()?.id || "";
 }
 
 export function getUserEmail() {
-  const user = getUser();
-
-  return user?.email || "";
+  return getUser()?.email || "";
 }
 
-export function getUserId() {
-  const user = getUser();
+export function getUserName() {
+  return getUser()?.name || "";
+}
 
-  return user?.id || "";
+export function isTreeGuy() {
+  return getUser()?.type === "tree";
+}
+
+export function isClient() {
+  return getUser()?.type === "client";
 }
