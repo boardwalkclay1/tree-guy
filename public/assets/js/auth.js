@@ -4,14 +4,17 @@ export function getUser() {
   try {
     const user = localStorage.getItem(STORAGE_KEY);
     return user ? JSON.parse(user) : null;
-  } catch (err) {
-    console.error(err);
+  } catch (error) {
+    console.error(error);
     return null;
   }
 }
 
 export function saveUser(user) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
+  localStorage.setItem(
+    STORAGE_KEY,
+    JSON.stringify(user)
+  );
 }
 
 export function clearUser() {
@@ -52,19 +55,19 @@ export async function loginUser(email, password) {
 }
 
 export async function login(email, password) {
-  return await loginUser(email, password);
+  return loginUser(email, password);
 }
 
 export function logout() {
   clearUser();
-  location.href = "/pages/login.html";
+  window.location.href = "/pages/login.html";
 }
 
 export function requireAuth() {
   const user = getUser();
 
   if (!user) {
-    location.href = "/pages/login.html";
+    window.location.href = "/pages/login.html";
     return false;
   }
 
@@ -75,12 +78,12 @@ export function requireTreeGuy() {
   const user = getUser();
 
   if (!user) {
-    location.href = "/pages/login.html";
+    window.location.href = "/pages/login.html";
     return false;
   }
 
   if (user.type !== "tree") {
-    location.href = "/pages/client-dashboard.html";
+    window.location.href = "/pages/client-dashboard.html";
     return false;
   }
 
@@ -91,12 +94,12 @@ export function requireClient() {
   const user = getUser();
 
   if (!user) {
-    location.href = "/pages/login.html";
+    window.location.href = "/pages/login.html";
     return false;
   }
 
   if (user.type !== "client") {
-    location.href = "/pages/dashboard.html";
+    window.location.href = "/pages/dashboard.html";
     return false;
   }
 
@@ -104,37 +107,44 @@ export function requireClient() {
 }
 
 export function getUserId() {
-  return getUser()?.id ?? "";
+  const user = getUser();
+  return user ? user.id : "";
 }
 
 export function getUserEmail() {
-  return getUser()?.email ?? "";
+  const user = getUser();
+  return user ? user.email : "";
 }
 
 export function getUserName() {
-  return getUser()?.name ?? "";
+  const user = getUser();
+  return user ? user.name : "";
 }
 
 export function isTreeGuy() {
-  return getUser()?.type === "tree";
+  const user = getUser();
+  return !!user && user.type === "tree";
 }
 
 export function isClient() {
-  return getUser()?.type === "client";
+  const user = getUser();
+  return !!user && user.type === "client";
 }
 
 export function redirectAfterLogin(user) {
-  if (!user) return;
+  if (!user) {
+    return;
+  }
 
   if (user.type === "tree") {
-    location.href = "/pages/dashboard.html";
+    window.location.href = "/pages/dashboard.html";
     return;
   }
 
   if (user.type === "client") {
-    location.href = "/pages/client-dashboard.html";
+    window.location.href = "/pages/client-dashboard.html";
     return;
   }
 
-  location.href = "/pages/dashboard.html";
+  window.location.href = "/pages/dashboard.html";
 }
