@@ -1,94 +1,157 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>Login – Real Tree Guy OS</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login - Real Tree Guy OS</title>
 
-  <style>
-    body {
-      margin: 0;
-      padding: 0;
-      background: #0d0d0d;
-      font-family: Arial, sans-serif;
-      color: #caffca;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: flex-start;
-      height: 100vh;
-    }
+<style>
+body{
+    margin:0;
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    background:#0d0d0d;
+    font-family:Arial,sans-serif;
+    color:#caffca;
+}
 
-    h1 {
-      margin-top: 60px;
-      font-size: 2rem;
-      color: #2e6b33;
-      text-shadow: 0 0 12px rgba(46,107,51,0.6);
-    }
+.card{
+    width:360px;
+    padding:30px;
+    background:#111;
+    border:2px solid #2e6b33;
+    border-radius:20px;
+    box-shadow:0 0 20px rgba(0,0,0,.6);
+}
 
-    .card {
-      margin-top: 40px;
-      background: rgba(0,0,0,0.55);
-      padding: 30px;
-      border-radius: 18px;
-      width: 320px;
-      box-shadow: 0 0 22px rgba(0,0,0,0.7);
-      border: 2px solid #2e6b33;
-      backdrop-filter: blur(6px);
-    }
+h1{
+    text-align:center;
+    margin-bottom:25px;
+    color:#caffca;
+}
 
-    .card input {
-      width: 100%;
-      padding: 14px;
-      margin-bottom: 18px;
-      border-radius: 999px;
-      border: 2px solid #2e6b33;
-      background: rgba(0,0,0,0.55);
-      color: #caffca;
-      font-size: 1rem;
-      outline: none;
-    }
+input{
+    width:100%;
+    box-sizing:border-box;
+    padding:14px;
+    margin-bottom:15px;
+    background:#1a1a1a;
+    color:white;
+    border:2px solid #2e6b33;
+    border-radius:999px;
+}
 
-    button {
-      width: 100%;
-      padding: 14px;
-      border-radius: 999px;
-      border: 2px solid #2e6b33;
-      background: #2e6b33;
-      color: #caffca;
-      font-weight: bold;
-      font-size: 1.1rem;
-      cursor: pointer;
-    }
-  </style>
+button{
+    width:100%;
+    padding:14px;
+    border:none;
+    border-radius:999px;
+    background:#2e6b33;
+    color:white;
+    font-weight:700;
+    cursor:pointer;
+}
+
+button:hover{
+    background:#3c8742;
+}
+
+#error{
+    margin-top:12px;
+    color:#ff8080;
+    text-align:center;
+}
+</style>
 </head>
 
 <body>
 
-  <h1>Tree Guy Login</h1>
+<div class="card">
 
-  <div class="card">
-    <input id="email" type="email" placeholder="Email">
-    <input id="password" type="password" placeholder="Password">
+    <h1>Real Tree Guy Login</h1>
 
-    <button id="loginBtn">Login</button>
-  </div>
+    <input
+        id="email"
+        type="email"
+        placeholder="Email"
+        autocomplete="email"
+    >
 
-  <script type="module">
-    import { loginUser } from "/assets/js/auth.js";
+    <input
+        id="password"
+        type="password"
+        placeholder="Password"
+        autocomplete="current-password"
+    >
 
-    document.getElementById("loginBtn").onclick = async () => {
-      const email = document.getElementById("email").value.trim();
-      const password = document.getElementById("password").value.trim();
+    <button id="loginBtn">
+        Login
+    </button>
 
-      const ok = await loginUser(email, password);
+    <div id="error"></div>
 
-      if (ok) {
-        window.location.href = "dashboard.html";
-      } else {
-        alert("Invalid login.");
-      }
-    };
-  </script>
+</div>
+
+<script type="module">
+
+import {
+    loginUser,
+    redirectAfterLogin
+} from "/assets/js/auth.js";
+
+const emailInput =
+    document.getElementById("email");
+
+const passwordInput =
+    document.getElementById("password");
+
+const loginButton =
+    document.getElementById("loginBtn");
+
+const errorBox =
+    document.getElementById("error");
+
+async function doLogin() {
+
+    errorBox.textContent = "";
+
+    try {
+
+        const user = await loginUser(
+            emailInput.value.trim(),
+            passwordInput.value.trim()
+        );
+
+        redirectAfterLogin(user);
+
+    } catch (err) {
+
+        console.error(err);
+
+        errorBox.textContent =
+            err.message || "Login failed";
+
+    }
+
+}
+
+loginButton.addEventListener(
+    "click",
+    doLogin
+);
+
+passwordInput.addEventListener(
+    "keydown",
+    (e) => {
+        if (e.key === "Enter") {
+            doLogin();
+        }
+    }
+);
+
+</script>
 
 </body>
 </html>
