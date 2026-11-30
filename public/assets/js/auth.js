@@ -2,8 +2,10 @@ const STORAGE_KEY = "rtgUser";
 
 export function getUser() {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY));
-  } catch {
+    const user = localStorage.getItem(STORAGE_KEY);
+    return user ? JSON.parse(user) : null;
+  } catch (err) {
+    console.error(err);
     return null;
   }
 }
@@ -32,7 +34,13 @@ export async function loginUser(email, password) {
     })
   });
 
-  const data = await response.json();
+  let data;
+
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error("Server returned invalid JSON");
+  }
 
   if (!response.ok || !data.success) {
     throw new Error(data.error || "Login failed");
@@ -40,29 +48,23 @@ export async function loginUser(email, password) {
 
   saveUser(data.user);
 
-  if (data.user.type === "tree") {
-    window.location.href = "/pages/dashboard.html";
-  } else {
-    window.location.href = "/pages/client-dashboard.html";
-  }
-
   return data.user;
 }
 
 export async function login(email, password) {
-  return loginUser(email, password);
+  return await loginUser(email, password);
 }
 
 export function logout() {
   clearUser();
-  window.location.href = "/pages/login.html";
+  location.href = "/pages/login.html";
 }
 
 export function requireAuth() {
   const user = getUser();
 
   if (!user) {
-    window.location.href = "/pages/login.html";
+    location.href = "/pages/login.html";
     return false;
   }
 
@@ -73,12 +75,12 @@ export function requireTreeGuy() {
   const user = getUser();
 
   if (!user) {
-    window.location.href = "/pages/login.html";
+    location.href = "/pages/login.html";
     return false;
   }
 
   if (user.type !== "tree") {
-    window.location.href = "/pages/client-dashboard.html";
+    location.href = "/pages/client-dashboard.html";
     return false;
   }
 
@@ -89,12 +91,12 @@ export function requireClient() {
   const user = getUser();
 
   if (!user) {
-    window.location.href = "/pages/login.html";
+    location.href = "/pages/login.html";
     return false;
   }
 
   if (user.type !== "client") {
-    window.location.href = "/pages/dashboard.html";
+    location.href = "/pages/dashboard.html";
     return false;
   }
 
@@ -102,15 +104,15 @@ export function requireClient() {
 }
 
 export function getUserId() {
-  return getUser()?.id || "";
+  return getUser()?.id ?? "";
 }
 
 export function getUserEmail() {
-  return getUser()?.email || "";
+  return getUser()?.email ?? "";
 }
 
 export function getUserName() {
-  return getUser()?.name || "";
+  return getUser()?.name ?? "";
 }
 
 export function isTreeGuy() {
@@ -119,4 +121,20 @@ export function isTreeGuy() {
 
 export function isClient() {
   return getUser()?.type === "client";
+}
+
+export function redirectAfterLogin(user) {
+  if (!user) return;
+
+  if (user.type === "tree") {
+    location.href = "/pages/dashboard.html";
+    return;
+  }
+
+  if (user.type === "client") {
+    location.href = "/pages/client-dashboard.html";
+    return;
+  }
+
+  location.href = "/pages/dashboard.html";
 }
