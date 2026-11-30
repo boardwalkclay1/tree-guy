@@ -1,46 +1,43 @@
 // /js/auth.js
 
-const AUTH_KEY = 'rtgUser';
+const STORAGE_KEY = "rtgUser";
 
-/* =========================
-   STORAGE
-========================= */
+/* ==========================
+   STORAGE HELPERS
+========================== */
+
+export function getUser() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY));
+  } catch {
+    return null;
+  }
+}
 
 export function saveUser(user) {
   localStorage.setItem(
-    AUTH_KEY,
+    STORAGE_KEY,
     JSON.stringify(user)
   );
 }
 
-export function getUser() {
-  try {
-    return JSON.parse(
-      localStorage.getItem(AUTH_KEY)
-    );
-  } catch {
-    return null;
-  }
+export function clearUser() {
+  localStorage.removeItem(STORAGE_KEY);
 }
 
 export function isLoggedIn() {
   return !!getUser();
 }
 
-export function logout() {
-  localStorage.removeItem(AUTH_KEY);
-  location.href = '/login.html';
-}
-
-/* =========================
-   LOGIN
-========================= */
+/* ==========================
+   AUTH
+========================== */
 
 export async function login(email, password) {
-  const response = await fetch('/api/login', {
-    method: 'POST',
+  const response = await fetch("/api/login", {
+    method: "POST",
     headers: {
-      'Content-Type': 'application/json'
+      "Content-Type": "application/json"
     },
     body: JSON.stringify({
       email,
@@ -48,19 +45,11 @@ export async function login(email, password) {
     })
   });
 
-  let data;
-
-  try {
-    data = await response.json();
-  } catch {
-    throw new Error(
-      'Server returned invalid response'
-    );
-  }
+  const data = await response.json();
 
   if (!response.ok || !data.success) {
     throw new Error(
-      data.error || 'Login failed'
+      data.error || "Login failed"
     );
   }
 
@@ -69,43 +58,21 @@ export async function login(email, password) {
   return data.user;
 }
 
-/* =========================
-   REGISTER CLIENT
-========================= */
-
-export async function registerClient(payload) {
-  const response = await fetch('/api/register', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify(payload)
-  });
-
-  const data = await response.json();
-
-  if (!response.ok || !data.success) {
-    throw new Error(
-      data.error || 'Registration failed'
-    );
-  }
-
-  return data;
+export function logout() {
+  clearUser();
+  window.location.href = "/pages/login.html";
 }
 
-/* =========================
-   ROLES
-========================= */
+/* ==========================
+   ROLE CHECKS
+========================== */
 
 export function isTreeGuy() {
   const user = getUser();
 
   return (
     user &&
-    (
-      user.type === 'tree' ||
-      user.role === 'tree'
-    )
+    user.type === "tree"
   );
 }
 
@@ -114,22 +81,19 @@ export function isClient() {
 
   return (
     user &&
-    (
-      user.type === 'client' ||
-      user.role === 'client'
-    )
+    user.type === "client"
   );
 }
 
-/* =========================
-   PROTECT PAGES
-========================= */
+/* ==========================
+   PAGE PROTECTION
+========================== */
 
 export function requireAuth() {
   const user = getUser();
 
   if (!user) {
-    location.href = '/login.html';
+    location.href = "/pages/login.html";
     return false;
   }
 
@@ -140,15 +104,12 @@ export function requireTreeGuy() {
   const user = getUser();
 
   if (!user) {
-    location.href = '/login.html';
+    location.href = "/pages/login.html";
     return false;
   }
 
-  if (
-    user.type !== 'tree' &&
-    user.role !== 'tree'
-  ) {
-    location.href = '/portal.html';
+  if (user.type !== "tree") {
+    location.href = "/pages/client-dashboard.html";
     return false;
   }
 
@@ -159,37 +120,36 @@ export function requireClient() {
   const user = getUser();
 
   if (!user) {
-    location.href = '/login.html';
+    location.href = "/pages/login.html";
     return false;
   }
 
-  if (
-    user.type !== 'client' &&
-    user.role !== 'client'
-  ) {
-    location.href = '/dashboard.html';
+  if (user.type !== "client") {
+    location.href = "/pages/dashboard.html";
     return false;
   }
 
   return true;
 }
 
-/* =========================
-   AUTO PAGE PROTECTION
-========================= */
+/* ==========================
+   USER INFO
+========================== */
 
-const path = location.pathname.toLowerCase();
+export function getUserName() {
+  const user = getUser();
 
-if (
-  path.includes('/admin/') ||
-  path.includes('/dashboard/')
-) {
-  requireTreeGuy();
+  return user?.name || "";
 }
 
-if (
-  path.includes('/portal/') ||
-  path.includes('/client/')
-) {
-  requireClient();
+export function getUserEmail() {
+  const user = getUser();
+
+  return user?.email || "";
+}
+
+export function getUserId() {
+  const user = getUser();
+
+  return user?.id || "";
 }
