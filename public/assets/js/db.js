@@ -1,6 +1,6 @@
 // db.js — Real Tree Guy OS IndexedDB Engine (Standalone)
 
-const DB_NAME = "RealTreeGuyOS";
+const DB_NAME = "rtg-db";
 const DB_VERSION = 1;
 
 let db = null;
