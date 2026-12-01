@@ -1,150 +1,133 @@
-const STORAGE_KEY = "rtgUser";
+// /assets/js/auth.js
 
-export function getUser() {
-  try {
-    const user = localStorage.getItem(STORAGE_KEY);
-    return user ? JSON.parse(user) : null;
-  } catch (error) {
-    console.error(error);
-    return null;
-  }
+const API_BASE = "/api";
+
+export async function loginUser(email, password) {
+
+    if (!email) {
+        throw new Error("Email is required");
+    }
+
+    if (!password) {
+        throw new Error("Password is required");
+    }
+
+    const response = await fetch(`${API_BASE}/login`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            email,
+            password
+        })
+    });
+
+    let data = {};
+
+    try {
+        data = await response.json();
+    } catch {
+        throw new Error("Invalid server response");
+    }
+
+    if (!response.ok) {
+        throw new Error(
+            data.error ||
+            data.message ||
+            "Login failed"
+        );
+    }
+
+    if (!data.user) {
+        throw new Error("User data missing");
+    }
+
+    localStorage.setItem(
+        "rtgUser",
+        JSON.stringify(data.user)
+    );
+
+    localStorage.setItem(
+        "rtgLoggedIn",
+        "true"
+    );
+
+    return data.user;
 }
 
-export function saveUser(user) {
-  localStorage.setItem(
-    STORAGE_KEY,
-    JSON.stringify(user)
-  );
-}
+export function getCurrentUser() {
 
-export function clearUser() {
-  localStorage.removeItem(STORAGE_KEY);
+    const stored =
+        localStorage.getItem("rtgUser");
+
+    if (!stored) {
+        return null;
+    }
+
+    try {
+        return JSON.parse(stored);
+    } catch {
+        return null;
+    }
 }
 
 export function isLoggedIn() {
-  return !!getUser();
+    return !!getCurrentUser();
 }
 
-export async function loginUser(email, password) {
-  const response = await fetch("/api/login", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      email,
-      password
-    })
-  });
+export function logoutUser() {
 
-  let data;
+    localStorage.removeItem("rtgUser");
+    localStorage.removeItem("rtgLoggedIn");
 
-  try {
-    data = await response.json();
-  } catch {
-    throw new Error("Server returned invalid JSON");
-  }
-
-  if (!response.ok || !data.success) {
-    throw new Error(data.error || "Login failed");
-  }
-
-  saveUser(data.user);
-
-  return data.user;
-}
-
-export async function login(email, password) {
-  return loginUser(email, password);
-}
-
-export function logout() {
-  clearUser();
-  window.location.href = "/pages/login.html";
+    window.location.href =
+        "/pages/login.html";
 }
 
 export function requireAuth() {
-  const user = getUser();
 
-  if (!user) {
-    window.location.href = "/pages/login.html";
-    return false;
-  }
+    const user = getCurrentUser();
 
-  return true;
-}
+    if (!user) {
+        window.location.href =
+            "/pages/login.html";
+        return null;
+    }
 
-export function requireTreeGuy() {
-  const user = getUser();
-
-  if (!user) {
-    window.location.href = "/pages/login.html";
-    return false;
-  }
-
-  if (user.type !== "tree") {
-    window.location.href = "/pages/client-dashboard.html";
-    return false;
-  }
-
-  return true;
-}
-
-export function requireClient() {
-  const user = getUser();
-
-  if (!user) {
-    window.location.href = "/pages/login.html";
-    return false;
-  }
-
-  if (user.type !== "client") {
-    window.location.href = "/pages/dashboard.html";
-    return false;
-  }
-
-  return true;
-}
-
-export function getUserId() {
-  const user = getUser();
-  return user ? user.id : "";
-}
-
-export function getUserEmail() {
-  const user = getUser();
-  return user ? user.email : "";
-}
-
-export function getUserName() {
-  const user = getUser();
-  return user ? user.name : "";
-}
-
-export function isTreeGuy() {
-  const user = getUser();
-  return !!user && user.type === "tree";
-}
-
-export function isClient() {
-  const user = getUser();
-  return !!user && user.type === "client";
+    return user;
 }
 
 export function redirectAfterLogin(user) {
-  if (!user) {
-    return;
-  }
 
-  if (user.type === "tree") {
-    window.location.href = "/pages/dashboard.html";
-    return;
-  }
+    if (!user) {
+        window.location.href =
+            "/pages/login.html";
+        return;
+    }
 
-  if (user.type === "client") {
-    window.location.href = "/pages/client-dashboard.html";
-    return;
-  }
+    const userType =
+        (user.type || "").toLowerCase();
 
-  window.location.href = "/pages/dashboard.html";
+    switch (userType) {
+
+        case "admin":
+            window.location.href =
+                "/pages/admin/dashboard.html";
+            break;
+
+        case "tree":
+            window.location.href =
+                "/pages/tree/dashboard.html";
+            break;
+
+        case "client":
+            window.location.href =
+                "/pages/client/dashboard.html";
+            break;
+
+        default:
+            window.location.href =
+                "/pages/dashboard.html";
+    }
 }
