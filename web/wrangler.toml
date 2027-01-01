@@ -1,0 +1,8 @@
+name = "rtg-online"
+compatibility_date = "2024-11-01"
+pages_build_output_dir = "public"
+
+# Lets /api/* on the Pages site call the Worker (same origin, so cookies just work).
+[[services]]
+binding = "API"
+service = "rtg-api"
