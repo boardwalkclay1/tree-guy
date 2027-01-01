@@ -1,0 +1,21 @@
+name = "rtg-api"
+main = "src/index.js"
+compatibility_date = "2024-11-01"
+
+[vars]
+# "true" skips all payment checks. Testing only.
+FREE_ACCESS = "false"
+# Payhip product keys (the code at the end of https://payhip.com/b/XXXXX)
+PAYHIP_POST_KEY = ""
+PAYHIP_SUB_KEY = ""
+# Secret (not stored here): wrangler secret put PAYHIP_API_KEY
+
+[[d1_databases]]
+binding = "DB"
+database_name = "rtg-db"
+database_id = "3592ad5b-c7a0-46b3-90ce-dfb8e7a67ff4"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "R2"
+bucket_name = "rtg-online"
