@@ -1,54 +1,52 @@
-# Real Tree Guy
+# Real Tree Guy Online
 
-## Status
+- **Clients** make a profile, describe tree work (photos, budget meter, haul-away, hazards, access), and pay **$10 per post**.
+- Each post reaches **at most 10** nearby tree guys, who see the client's details and can bid.
+- **Tree guys** pay **$30/month** for leads, bidding and a social side (posts, photos, likes, comments, friends).
 
-The new portal is **not ready for production**. By request, `RTG_FREE_ACCESS`
-is set to `true` for temporary free access and free customer posts; no payments
-are collected. Setting it to anything else blocks professional access and new
-customer posts. Implement and verify Square payments before introducing the
-planned $30 monthly professional subscription and $10 per customer post.
-Do not deploy the portal for customers yet.
+| Folder | Cloudflare | What it is |
+| --- | --- | --- |
+| `worker/` | Worker `rtg-api` | API, using D1 `rtg-db` and R2 `rtg-online` |
+| `web/` | Pages `rtg-online` | Website; `/api/*` is passed to the Worker |
 
-The old account system was browser-only and cannot be migrated into secure
-accounts. A new D1 schema stores new accounts, sessions, contacts, requests and
-messages separately from existing tables. The migration does not import old
-contacts. Existing database data must be backed up and reviewed before any
-future migration. Account recovery and email verification are not implemented.
+## Go live
 
-Legacy APIs that did not enforce account ownership are disabled in this Worker
-and in the checked-in Pages functions. Calendar, contracts, shop and other
-legacy features are not yet restored. Previously deployed Workers, Pages
-functions or other origins are not changed by this repository update and must
-be reviewed and disabled separately.
+1. **Payhip:** create a $10 product ("Job post") and a $30/month membership. Each product key is the
+   code at the end of its link, `https://payhip.com/b/XXXXX`. Put them in `PAYHIP_POST_KEY` and
+   `PAYHIP_SUB_KEY` in `worker/wrangler.toml`.
+2. **GitHub:** under Settings → Secrets and variables → Actions add `CLOUDFLARE_API_TOKEN`
+   (permissions to edit Workers, Pages, D1 and R2) and `CLOUDFLARE_ACCOUNT_ID`.
+3. Run **Actions → Deploy → Run workflow**. It creates the tables, the Worker and the Pages project.
+   The D1 database and R2 bucket named in `worker/wrangler.toml` must already exist in that account.
+4. **Payhip secret:** `cd worker && npx wrangler secret put PAYHIP_API_KEY` (or add it in the
+   Cloudflare dashboard) using the key from Payhip → Settings → Developer.
+5. **Webhook:** on the same Payhip page set the URL to `https://YOUR-SITE/api/payhip/webhook` and
+   tick `paid`, `refunded`, `subscription.created`, `subscription.deleted`.
+6. Buy each product once and check that the account unlocks.
 
-## Before launch
+If the Pages project `rtg-online` already exists and is connected to Git, set its root directory to `web`.
+The old `rtg` Worker is no longer used; disable it in Cloudflare after the new site works.
 
-1. Establish which Cloudflare account, Worker, D1 database and domains serve
-   the site. Back up the database, inspect its existing schema, and apply
-   `migrations/0001_portal.sql` only after review. The schema must be present
-   before the portal is served.
-2. Before charging, set up a Square seller account and application. Implement Square-hosted
-   subscription and per-post checkout, verified payment events and reconciliation,
-   refund/cancellation handling, and safe retries. Never grant access based on a
-   browser redirect or subscription status alone. Test all payment scenarios in
-   Square sandbox before production. No Square credentials belong in the repository.
-3. Implement account recovery and email verification; review the account and
-   messaging security, anti-abuse limits, privacy policy and retention practices.
-4. Configure HTTPS and DNS for the Worker and its D1 binding, verify the Worker
-   handles requests before static assets, and test the full flow on the deployed
-   site. Check licensing and operational limits of the weather and geocoding
-   providers for the intended commercial use.
-5. Rotate any credentials exposed in earlier repository revisions and inspect
-   other deployed services for the same exposure. Removing a password from the
-   current files does not remove it from Git history.
+## How payments are matched
 
-## Local checks
+Payhip identifies buyers by **email**, so people must check out with the same email as their account.
 
-With Node.js 22.13 or later:
+## Run locally
+
+Node.js 24:
 
 ```sh
-node --test tests/*.test.mjs
+npm install
+npm test
+npm run db:local
+npm run dev:api   # terminal 1
+npm run dev:web   # terminal 2, then open the URL it prints
 ```
 
-Tests use in-memory SQLite and mocked weather responses. They do not prove
-Cloudflare, Square, email, DNS or external providers are configured.
+To skip payments while testing, create `worker/.dev.vars` containing `FREE_ACCESS=true`.
+
+## Not built yet
+
+Password reset, email verification (without it, someone could register another person's email first),
+new-lead email/text alerts, content reporting/admin tools, and a privacy policy and terms.
+Add these before a wide public launch.

@@ -1,0 +1,14 @@
+{
+  "name": "tree-guy",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test worker/test/api.test.mjs",
+    "db:local": "cd worker && wrangler d1 migrations apply rtg-db --local --persist-to ../.wrangler/state",
+    "dev:api": "cd worker && wrangler dev --port 8787 --persist-to ../.wrangler/state",
+    "dev:web": "cd web && wrangler pages dev --service API=rtg-api"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}
